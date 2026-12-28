@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World Clock</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0a0c14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="World Clock">
+<meta name="claude:search" content="A refined glass-style world clock and time zone converter for phones. Pick a main country and set its time to see what time it will be elsewhere, shown in small tiles three to a row. Countries can be added or removed.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#171922;--mut:#626577;--gold:#806328;--bg:#eceef3;--a:#dbe1f4;--b:#f1e6d3;--glass:rgba(255,255,255,.62);--edge:rgba(255,255,255,.95);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--ink:#f5f2ea;--mut:#9d9fb0;--gold:#d9bd84;--bg:#0a0c14;--a:#1d2547;--b:#2a1f3d;--glass:rgba(255,255,255,.055);--edge:rgba(255,255,255,.11)}}
+:root[data-theme="dark"]{color-scheme:dark;--ink:#f5f2ea;--mut:#9d9fb0;--gold:#d9bd84;--bg:#0a0c14;--a:#1d2547;--b:#2a1f3d;--glass:rgba(255,255,255,.055);--edge:rgba(255,255,255,.11)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:radial-gradient(circle at 15% 0,var(--a),transparent 55%),radial-gradient(circle at 100% 70%,var(--b),transparent 55%),var(--bg);background-attachment:fixed}
+main{max-width:420px;margin:auto;padding:20px 16px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:24px;backdrop-filter:blur(30px) saturate(140%);-webkit-backdrop-filter:blur(30px) saturate(140%);box-shadow:inset 0 1px 0 var(--edge),0 16px 40px rgba(0,0,0,.12)}
+#hero{padding:24px 20px;text-align:center}
+#big{font-size:clamp(3.4rem,18vw,5rem);font-weight:200;letter-spacing:-.04em;line-height:1.15;margin-top:12px}
+#day{color:var(--gold);font-size:.9rem}
+small{color:var(--mut)}
+input,select,button{font:inherit;font-size:.9rem;font-weight:500;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:14px;padding:10px 12px;min-width:0}
+#main{border:0;background:none;text-align:center;color:var(--mut)}
+option{background:var(--bg);color:var(--ink)}
+.line{display:flex;gap:8px;margin-top:10px}
+.line>*{flex:1}
+input[type=range]{width:100%;padding:0;margin-top:20px;accent-color:var(--gold);background:none;border:0}
+h2{font-size:.85rem;font-weight:500;color:var(--mut);margin:24px 4px 10px}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{position:relative;padding:14px 4px;text-align:center;border-radius:20px;cursor:pointer}
+.tile b{display:block;font-size:1.1rem;font-weight:300;white-space:nowrap;margin:6px 0}
+.tile small{display:block;font-size:.68rem;line-height:1.4}
+.tile .x{position:absolute;top:-4px;right:-4px;padding:0 7px}
+.pick{position:relative;display:flex;min-width:0}
+.pick input{width:100%;padding-right:30px;position:relative}
+.pick::after{content:"▾";position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.pick input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#hero{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding:14px 16px;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+#big{font-size:clamp(3rem,15vw,4.2rem);margin-top:0}
+#ask{margin-top:10px!important}
+.foot{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:5;margin-top:16px;padding:10px;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+[hidden]{display:none!important}
+.country{position:relative;display:table;margin:0 auto;padding:6px 16px;color:var(--mut);font-weight:500}
+.country select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.pick input{-webkit-appearance:none;appearance:none;height:46px;padding:0 26px;text-align:center}
+.pick input::-webkit-date-and-time-value{text-align:center;margin:0}
+main{padding-bottom:110px}
+.foot{position:fixed;left:16px;right:16px;bottom:0;max-width:388px;margin:0 auto calc(env(safe-area-inset-bottom,0px) + 8px)}
+</style>
+</head>
+<body>
+<main>
+<div style="text-align:right;margin-bottom:8px"><button id="inst" hidden>Install app</button></div>
+<section class="glass" id="hero">
+<label class="country"><span id="cname"></span> ▾<select id="main" aria-label="Main country"></select></label>
+<div id="big"></div>
+<div id="day"></div>
+<p id="ask" style="margin:22px 0 0;font-size:.85rem"></p>
+<div class="line"><span class="pick"><input type="time" id="t" aria-label="Time"></span><span class="pick"><input type="date" id="d" aria-label="Date"></span></div>
+<div class="line"><button id="now" hidden>Back to current time</button></div>
+</section>
+<h2>Then the time there will be</h2>
+<div id="grid"></div>
+<div class="line foot glass"><select id="add" aria-label="Add country"></select><button id="edit">Remove country</button></div>
+</main>
+<div id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="ph" style="position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px">
+<div class="glass" style="background:var(--bg);padding:22px;max-width:320px;text-align:center">
+<b id="ph">Install for Android</b>
+<p id="msg">This install option is for Android phones.</p>
+<div class="line"><button id="later">Not now</button><button id="go">Install</button></div>
+</div></div>
+<script>
+const Z={India:['🇮🇳','Asia/Kolkata'],'USA New York':['🇺🇸','America/New_York'],'USA LA':['🇺🇸','America/Los_Angeles'],UK:['🇬🇧','Europe/London'],UAE:['🇦🇪','Asia/Dubai'],Japan:['🇯🇵','Asia/Tokyo'],Australia:['🇦🇺','Australia/Sydney'],Canada:['🇨🇦','America/Toronto'],Germany:['🇩🇪','Europe/Berlin'],France:['🇫🇷','Europe/Paris'],Singapore:['🇸🇬','Asia/Singapore'],China:['🇨🇳','Asia/Shanghai'],'Saudi Arabia':['🇸🇦','Asia/Riyadh'],Nepal:['🇳🇵','Asia/Kathmandu'],Pakistan:['🇵🇰','Asia/Karachi'],Russia:['🇷🇺','Europe/Moscow'],Brazil:['🇧🇷','America/Sao_Paulo'],'South Africa':['🇿🇦','Africa/Johannesburg'],'New Zealand':['🇳🇿','Pacific/Auckland']};
+let s={main:'India',list:['India','USA New York','USA LA','UK','UAE','Japan','Australia']},when=Date.now(),live=true,editing=false;
+try{const v=JSON.parse(localStorage.getItem('wc'));if(v&&Z[v.main]&&v.list.every(c=>Z[c]))s=v}catch(e){}
+const $=i=>document.getElementById(i);
+const save=()=>{try{localStorage.setItem('wc',JSON.stringify(s))}catch(e){}};
+function parts(t,z){const o={};new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(t).forEach(p=>o[p.type]=p.value);return{date:`${o.year}-${o.month}-${o.day}`,time:`${o.hour}:${o.minute}`,h:+o.hour,m:+o.minute}}
+const off=(t,z)=>{const p=parts(t,z);return Date.parse(`${p.date}T${p.time}Z`)-Math.floor(t/60000)*60000};
+function set(date,time){const z=Z[s.main][1],u=Date.parse(`${date}T${time}Z`);when=u-off(u-off(u,z),z);live=false;paint()}
+const h12=p=>`${p.h%12||12}:${String(p.m).padStart(2,'0')} ${p.h<12?'AM':'PM'}`;
+const sun=h=>h>=6&&h<18?'Day ·':'Night ·';
+const nice=z=>new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',day:'numeric',month:'short'}).format(when);
+function paint(){
+const z=Z[s.main][1],m=parts(when,z);
+$('big').textContent=h12(m);
+$('day').textContent=`${sun(m.h)} ${nice(z)}${live?' · live':''}`;
+if(document.activeElement!==$('t'))$('t').value=m.time;
+if(document.activeElement!==$('d'))$('d').value=m.date;
+$('ask').textContent=`Check another time: set ${s.main} time below`;
+$('now').hidden=live;
+$('grid').innerHTML='';
+s.list.filter(c=>c!==s.main).forEach(c=>{
+const p=parts(when,Z[c][1]);
+const e=document.createElement('div');
+e.className='tile glass';e.tabIndex=0;e.setAttribute('role','button');
+e.innerHTML=`<small>${Z[c][0]} ${c}</small><b>${h12(p)}</b><small>${nice(Z[c][1])}</small>${editing?`<button class="x" aria-label="Remove ${c}">×</button>`:''}`;
+e.onclick=ev=>{if(ev.target.className==='x')s.list=s.list.filter(x=>x!==c);else s.main=c;save();menus();paint()};
+e.onkeydown=ev=>{if(ev.key==='Enter'&&ev.target===e)e.click()};
+$('grid').append(e)})}
+function menus(){
+const all=Object.keys(Z);
+$('main').innerHTML=all.map(c=>`<option value="${c}">${Z[c][0]} ${c}</option>`).join('');
+$('main').value=s.main;
+$('cname').textContent=`${Z[s.main][0]} ${s.main}`;
+$('add').innerHTML='<option value="">+ Add country</option>'+all.filter(c=>!s.list.includes(c)).map(c=>`<option>${c}</option>`).join('')}
+$('main').onchange=e=>{s.main=e.target.value;if(!s.list.includes(s.main))s.list.push(s.main);save();menus();paint()};
+$('add').onchange=e=>{if(e.target.value){s.list.push(e.target.value);save();menus();paint()}};
+$('t').oninput=$('d').oninput=()=>{if($('t').value&&$('d').value>'1971')set($('d').value,$('t').value)};
+$('now').onclick=()=>{live=true;when=Date.now();paint()};
+$('edit').onclick=()=>{editing=!editing;$('edit').textContent=editing?'Done':'Remove country';paint()};
+setInterval(()=>{if(live){const n=Date.now();if(Math.floor(n/60000)!==Math.floor(when/60000)){when=n;paint()}}},1000);
+menus();paint();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){live=true;when=Date.now();paint()}});
+let ask=null;
+const installed=matchMedia('(display-mode: standalone)').matches;
+if(/Android/i.test(navigator.userAgent)&&!installed)$('inst').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+$('inst').onclick=()=>{$('pop').hidden=false};
+$('later').onclick=()=>{$('pop').hidden=true};
+$('go').onclick=async()=>{
+if(!ask){$('msg').textContent='In Chrome, tap the ⋮ menu, then “Add to Home screen” or “Install app”.';$('go').hidden=true;return}
+ask.prompt();const r=await ask.userChoice;ask=null;$('pop').hidden=true;if(r.outcome==='accepted')$('inst').hidden=true};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
